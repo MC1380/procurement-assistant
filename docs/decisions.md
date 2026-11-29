@@ -133,6 +133,60 @@ Provider connectivity and model selection are different configuration responsibi
 - Inject the LangChain `Embeddings` interface into `EmbeddingService` rather than constructing a provider inside the service.
 - Test service behavior with fake or mocked embeddings so unit tests do not require a live provider.
 
+
+## ADR-008 — Retrieved chunks belong to the retrieval layer
+
+**Date:** 2026-11-29
+
+**Status:** Accepted
+
+**Context**
+
+A retrieved chunk is the result produced by a retrieval operation. Evaluation consumes these results, but retrieval results are also needed by other application components and should not be owned by the evaluation package.
+
+**Decision**
+
+Define `RetrievedChunk` in the `rag/retrieval` package. Reuse the ingestion-layer `DocumentMetadata` model rather than duplicating document metadata fields. Include chunk identity, text, metadata, section, chunk index, optional score, and rank.
+
+**Alternatives**
+
+- Keep `RetrievedChunk` in the evaluation package, which would make a core retrieval result depend conceptually on its downstream evaluator.
+- Duplicate document metadata fields in the retrieval model, which would create multiple representations of the same metadata contract.
+
+**Consequences**
+
+- Retrieval owns the representation of retrieved results; evaluation consumes it.
+- Metadata remains consistent with the ingestion model.
+- The score is optional because some retrieval implementations may not expose one.
+- Score semantics may vary by vector-store implementation (for example, similarity versus distance); consumers must not assume a universal range or interpretation.
+- Section and chunk index preserve traceability for debugging and retrieval evaluation.
+
+## ADR-009 — Inject expected embedding dimensions into EmbeddingService
+
+**Date:** 2026-11-29
+
+**Status:** Accepted
+
+**Context**
+
+The embedding service needs to validate provider outputs against the dimensionality expected by the application. Making the service depend on the complete configuration model would couple the RAG service layer to the configuration package.
+
+**Decision**
+
+When output-dimension validation is implemented, inject the expected dimension count into `EmbeddingService` as a scalar constructor argument (for example, `expected_dimensions`) rather than injecting the complete `EmbeddingSettings` object.
+
+**Alternatives**
+
+- Inject the complete `EmbeddingSettings` model, which gives the service access to unrelated configuration and couples it to that model.
+- Read configuration directly inside `EmbeddingService`, which hides a dependency and makes isolated testing harder.
+
+**Consequences**
+
+- The composition/factory layer maps `EmbeddingSettings.dimensions` to the service constructor.
+- `EmbeddingService` remains independent of the configuration package.
+- Unit tests can inject a small expected dimension value without loading environment configuration.
+- Output-dimension validation remains follow-up implementation work; this decision does not imply that validation is already implemented.
+
 ## Decision record template
 
 For future decisions, record:
