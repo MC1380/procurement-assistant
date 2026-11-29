@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import Field
 from langchain_core.embeddings import Embeddings
 from langchain_openai import OpenAIEmbeddings
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -18,6 +19,7 @@ class EmbeddingSettings(BaseSettings):
     )
 
     model: str = "text-embedding-3-small"
+    dimensions: int = Field(default=1536, gt=0)
 
 
 @lru_cache
@@ -36,4 +38,5 @@ def get_embedding_model() -> Embeddings:
         model=embedding_settings.model,
         api_key=openai_settings.api_key.get_secret_value(),
         base_url=openai_settings.base_url,
+        dimensions=embedding_settings.dimensions,
     )
