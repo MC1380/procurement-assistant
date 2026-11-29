@@ -45,13 +45,16 @@ Implemented:
 - SHA-256 content hashing.
 - Structure-aware chunking with Markdown headings and token-based splitting.
 - Preservation of document metadata and section information in chunks.
+- Embedding-model configuration and a factory that reuses shared provider connection settings.
+- A LangChain-based `EmbeddingService` exposing document and query embedding operations.
 - Retrieval evaluation dataset models and JSONL loading.
 - Deterministic evidence normalization.
 - Ground-truth resolution from expected evidence to the actual document chunks, with automated tests for matching, overlap, multiple evidence items, document boundaries, and missing evidence.
 
 Not implemented yet:
 
-- Embedding generation.
+- End-to-end embedding generation over ingested chunks.
+- Embedding output validation and integration with chunk indexing.
 - ChromaDB vector storage and semantic retrieval.
 - Retrieval metrics and an end-to-end retrieval evaluation runner.
 - Document lifecycle registry and safe document-version replacement.
@@ -83,7 +86,7 @@ src/procurement_assistant/
 ├── database/     # SQLAlchemy models and database management
 ├── domain/       # Domain models and business rules
 ├── evaluation/   # LLM extraction evaluation
-├── rag/          # Document ingestion and retrieval evaluation
+├── rag/          # Document ingestion, embeddings, and retrieval evaluation
 ├── services/     # Application services
 └── cli.py        # Command-line entry point
 ```
@@ -91,6 +94,8 @@ src/procurement_assistant/
 For more detail, see:
 
 - [Architecture](docs/architecture.md)
+- [Architecture Decision Log](docs/decisions.md)
+- [Development Progress](docs/progress.md)
 - [LLM Evaluation](docs/evaluation.md)
 
 ## Getting Started
@@ -117,7 +122,7 @@ LLM-backed workflows may require provider credentials and application configurat
 ## Development Roadmap
 
 1. Complete and stabilize the RAG ingestion and retrieval-evaluation foundation.
-2. Implement embeddings and ChromaDB-backed vector retrieval.
+2. Implement end-to-end embedding generation, vector indexing, and ChromaDB-backed retrieval.
 3. Add retrieval metrics and a repeatable evaluation runner.
 4. Connect RAG retrieval to the LangGraph conversation and procurement workflows.
 5. Add MCP integrations for simulated external procurement tools.
@@ -137,4 +142,4 @@ Implementation status may evolve as the project progresses. The architecture doc
 
 ## Project Status
 
-ProcureFlow AI is under active development. The current focus is building a testable RAG foundation before introducing vector retrieval and connecting it to the agent workflow.
+ProcureFlow AI is under active development. The current focus is building a testable embedding-to-retrieval path before introducing vector storage and connecting it to the agent workflow.
