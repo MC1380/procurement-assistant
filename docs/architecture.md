@@ -104,10 +104,12 @@ The conversation layer and procurement decision workflow have separate responsib
 Provider connection settings and model-specific settings are separated.
 
 - `config/providers.py` contains shared OpenAI-compatible connection settings such as API key and base URL.
-- `config/embeddings.py` contains embedding-specific model configuration and constructs the embedding model using the provider settings.
+- `config/embeddings.py` contains the embedding model name and constructs the embedding model using the provider settings.
 - Chat-model configuration is maintained separately from embedding-model configuration.
 
 This separation avoids coupling an embedding model's configuration to chat-specific concerns and supports reuse of provider connection details.
+
+The current embedding factory configures the model name but does not yet expose a configurable output-dimension setting. The embedding service delegates embedding calls to the injected LangChain `Embeddings` implementation; it does not yet validate output count, vector dimensions, or non-finite values.
 
 Secrets must be supplied through environment configuration and must never be committed.
 
@@ -146,7 +148,7 @@ The repository contains:
 - An embedding-model factory using shared provider connection settings.
 - `EmbeddingService`, which exposes document and query embedding operations through the LangChain `Embeddings` interface.
 
-These components provide the embedding boundary. They are not yet connected to a persistent vector index or an end-to-end retrieval pipeline.
+These components provide the embedding boundary. They are not yet connected to processed chunks, a persistent vector index, or an end-to-end retrieval pipeline. Output validation for embedding count, dimensions, and finite numeric values is also pending.
 
 ### Retrieval evaluation foundation
 
@@ -156,7 +158,7 @@ The RAG evaluation package currently includes dataset models and loading, eviden
 
 The intended next stages are:
 
-1. Generate embeddings for processed chunks.
+1. Validate embedding outputs and generate embeddings for processed chunks.
 2. Define the minimum vector-store abstraction required by the application.
 3. Index chunks in a local vector store.
 4. Implement semantic retrieval and metadata filtering.
