@@ -35,11 +35,14 @@ Complete the RAG embedding-to-retrieval path, beginning with a clear vector-stor
 
 ### Embedding boundary
 
-- Embedding model factory based on LangChain's `Embeddings` interface.
-- `EmbeddingService` exposing document and query embedding operations.
-- Unit-test coverage using fake/mock embedding implementations.
+- Embedding model factory based on LangChain's `Embeddings` interface, with configurable model name and output dimensions.
+- `EmbeddingService` exposing document and query embedding operations through dependency injection.
+- Validation of expected embedding dimensions, document-vector count, and finite numeric values.
+- `EmbeddedChunk` model pairing each source chunk with its embedding vector.
+- `EmbeddingIndexingService` generating embeddings for chunk batches and preserving chunk/vector correspondence.
+- Unit tests using fake/mock embedding implementations, including output-validation and indexing-coordination cases.
 
-**Scope note:** The current factory configures the embedding model name. Configurable output dimensions, embedding-output validation, and end-to-end generation over ingested chunks are not yet implemented.
+**Scope note:** Embeddings are generated and paired with chunks, but they are not yet persisted in a vector store.
 
 ### RAG evaluation foundation
 
@@ -50,9 +53,7 @@ Complete the RAG embedding-to-retrieval path, beginning with a clear vector-stor
 
 ## In progress / not yet complete
 
-- Configurable embedding output dimensions and validation of embedding count, vector dimensions, and finite numeric values.
-- End-to-end embedding generation over ingested document chunks.
-- Vector-store interface and ChromaDB-backed implementation.
+- Vector-store contract and ChromaDB-backed implementation.
 - Persistent indexing and index update behavior.
 - Semantic retrieval and metadata filtering.
 - Retrieval metrics and a repeatable end-to-end evaluation runner.
@@ -62,17 +63,16 @@ Complete the RAG embedding-to-retrieval path, beginning with a clear vector-stor
 
 ## Planned sequence
 
-1. Finalize embedding output-dimension configuration and validate embedding outputs.
-2. Define the requirements and minimal contract for the vector-store boundary.
-3. Implement and test local vector indexing.
-4. Implement semantic retrieval and metadata filtering.
-5. Build retrieval metrics and a repeatable evaluation runner.
-6. Evaluate chunking and retrieval choices using the RAG evaluation dataset.
-7. Connect database-backed inventory questions and document-grounded questions through explicit conversation routing.
-8. Implement simulated procurement MCP server(s) and integrate an MCP client.
-9. Expose application capabilities through FastAPI.
-10. Build a Gradio demo.
-11. Expand integration tests, observability, packaging, and deployment readiness.
+1. Define the requirements and minimal contract for the vector-store boundary.
+2. Implement and test local vector indexing.
+3. Implement semantic retrieval and metadata filtering.
+4. Build retrieval metrics and a repeatable evaluation runner.
+5. Evaluate chunking and retrieval choices using the RAG evaluation dataset.
+6. Connect database-backed inventory questions and document-grounded questions through explicit conversation routing.
+7. Implement simulated procurement MCP server(s) and integrate an MCP client.
+8. Expose application capabilities through FastAPI.
+9. Build a Gradio demo.
+10. Expand integration tests, observability, packaging, and deployment readiness.
 
 Revisit this order only when a dependency or concrete requirement justifies it.
 
