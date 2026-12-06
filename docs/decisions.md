@@ -224,3 +224,37 @@ For future decisions, record:
 - **Decision:** What was selected
 - **Alternatives:** Relevant options considered
 - **Consequences:** Benefits, costs, and follow-up work
+
+## ADR-011 — Define explicit retrieval request and add-result models
+
+**Date:** 2026-12-06
+
+**Status:** Accepted
+
+**Context**
+
+The vector-store boundary needs stable, validated data contracts that can be shared by different adapters and application services. Retrieval results should be owned by the retrieval layer, and search filters should express only the metadata criteria the application intends to support. Adding chunks also needs to report duplicate IDs as item-level outcomes rather than hiding them in an unstructured message.
+
+**Decision**
+
+Define the following Pydantic models in `rag/retrieval/models.py`:
+
+- `RetrievedChunk` represents a returned chunk and reuses ingestion-layer `DocumentMetadata`.
+- `MetadataFilter` contains optional `category_key`, `sku`, and `product_model` criteria. Non-null values are stripped and must contain at least one non-whitespace character. Unknown fields are rejected.
+- `AddResult` contains `added_chunk_ids` and `duplicate_chunk_ids`, each defaulting to an independent empty list.
+
+The intended add behavior is to add non-duplicate chunks and report duplicate chunk IDs in `AddResult`. Duplicate outcomes are distinct from infrastructure failures; backend failures should be surfaced as errors. Transaction and partial-write behavior must be specified by the concrete backend rather than implied by this result model.
+
+**Alternatives**
+
+- Return a free-form status/message string, which is harder for callers to inspect and branch on reliably.
+- Silently overwrite or ignore duplicate IDs, which hides an important indexing outcome from the caller.
+- Place search filters in ingestion metadata, which would conflate source-document description with caller-supplied search criteria.
+
+**Consequences**
+
+- Retrieval contracts are defined independently of a specific vector-store implementation.
+- Callers can inspect successful and duplicate IDs programmatically.
+- Filter validation is centralized and testable.
+- These models do not themselves implement a vector-store protocol, persistence, duplicate detection, or metadata-filtered search. Those behaviors remain part of the upcoming adapter and service implementation.
+
