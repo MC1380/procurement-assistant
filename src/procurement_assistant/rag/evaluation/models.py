@@ -20,18 +20,6 @@ class RetrievalEvaluationCase(BaseModel):
     expected_evidence: list[ExpectedEvidence] = Field(min_length=1)
 
 
-class RetrievedChunk(BaseModel):
-    """A chunk returned by the retrieval system."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    chunk_id: str
-    document_id: str
-    text: str = Field(min_length=1)
-    score: float | None = None
-    rank: int = Field(gt=0)
-
-
 class ResolvedGroundTruth(BaseModel):
     """Represents resolved relevant chunks for an evaluation case."""
 
