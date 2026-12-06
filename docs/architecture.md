@@ -43,9 +43,10 @@ src/procurement_assistant/
 ├── domain/             # Domain models and business rules
 ├── evaluation/         # LLM extraction evaluation
 ├── rag/
-│   ├── embeddings/     # Embedding service
+│   ├── embeddings/     # Embedding service and chunk/vector coordination
 │   ├── evaluation/     # Retrieval-evaluation datasets and evidence utilities
-│   └── ingestion/      # Document loading, metadata, and chunking
+│   ├── ingestion/      # Document loading, metadata, and chunking
+│   └── retrieval/      # Retrieval result and request/result contracts
 ├── services/           # Application services
 └── cli.py              # Command-line entry point
 ```
@@ -152,6 +153,16 @@ The repository contains:
 
 The embedding-generation and chunk-pairing stages are implemented and tested. Persistent vector storage, indexing into a vector store, and end-to-end semantic retrieval are not yet integrated.
 
+### Retrieval contracts
+
+The `rag/retrieval/models.py` module currently defines:
+
+- `RetrievedChunk`: A retrieval result containing chunk identity, text, ingestion metadata, section, chunk index, optional score, and rank. It reuses `DocumentMetadata` rather than duplicating source metadata.
+- `MetadataFilter`: Optional search criteria for `category_key`, `sku`, and `product_model`. Supplied values are stripped and must not be empty.
+- `AddResult`: Reports the IDs successfully added and the IDs identified as duplicates.
+
+These Pydantic models establish data contracts for the upcoming vector-store boundary. They do not implement a vector-store interface, persistence, duplicate detection, or filtering behavior by themselves. Backend error and transaction semantics must be defined with the chosen adapter rather than inferred from `AddResult`.
+
 ### Retrieval evaluation foundation
 
 The RAG evaluation package currently includes dataset models and loading, evidence normalization, and ground-truth evidence resolution utilities. A complete retrieval runner and retrieval-quality metrics remain future work.
@@ -160,9 +171,9 @@ The RAG evaluation package currently includes dataset models and loading, eviden
 
 The intended next stages are:
 
-1. Define the minimum vector-store abstraction required by the application.
-2. Implement and test a local vector-store adapter and indexing workflow.
-3. Implement semantic retrieval and metadata filtering.
+1. Finalize the minimum vector-store abstraction using the retrieval contracts.
+2. Implement and test a local vector-store adapter and indexing workflow, including duplicate handling.
+3. Implement semantic retrieval and actual metadata filtering.
 4. Evaluate retrieval quality with repeatable datasets and metrics.
 5. Connect document retrieval to the conversation graph.
 
