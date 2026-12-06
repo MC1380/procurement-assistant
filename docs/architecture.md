@@ -109,7 +109,7 @@ Provider connection settings and model-specific settings are separated.
 
 This separation avoids coupling an embedding model's configuration to chat-specific concerns and supports reuse of provider connection details.
 
-The current embedding factory configures the model name but does not yet expose a configurable output-dimension setting. The embedding service delegates embedding calls to the injected LangChain `Embeddings` implementation; it does not yet validate output count, vector dimensions, or non-finite values.
+The embedding factory configures the model name and output dimensions through `EmbeddingSettings`. `EmbeddingService` receives an injected LangChain `Embeddings` implementation and the expected dimension count; it validates document-vector count, vector dimensions, and finite numeric values.
 
 Secrets must be supplied through environment configuration and must never be committed.
 
@@ -158,12 +158,11 @@ The RAG evaluation package currently includes dataset models and loading, eviden
 
 The intended next stages are:
 
-1. Validate embedding outputs and generate embeddings for processed chunks.
-2. Define the minimum vector-store abstraction required by the application.
-3. Index chunks in a local vector store.
-4. Implement semantic retrieval and metadata filtering.
-5. Evaluate retrieval quality with repeatable datasets and metrics.
-6. Connect document retrieval to the conversation graph.
+1. Define the minimum vector-store abstraction required by the application.
+2. Implement and test a local vector-store adapter and indexing workflow.
+3. Implement semantic retrieval and metadata filtering.
+4. Evaluate retrieval quality with repeatable datasets and metrics.
+5. Connect document retrieval to the conversation graph.
 
 Structured facts such as inventory quantities must continue to come from relational database queries. RAG is for document-based knowledge. Product-specific claims require product-specific evidence.
 
