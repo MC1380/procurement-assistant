@@ -44,6 +44,15 @@ Complete the RAG embedding-to-retrieval path, beginning with a clear vector-stor
 
 **Scope note:** Embeddings are generated and paired with chunks, but they are not yet persisted in a vector store.
 
+### RAG retrieval contracts
+
+- `RetrievedChunk` is owned by the retrieval package and reuses ingestion-layer `DocumentMetadata`.
+- `MetadataFilter` defines optional filters for `category_key`, `sku`, and `product_model`; non-empty values are trimmed and validated.
+- `AddResult` reports the chunk IDs added successfully and the IDs skipped as duplicates.
+- Unit tests cover the retrieval models, including validation, optional fields, and independent default result lists.
+
+**Scope note:** These are data contracts only. A vector-store protocol/adapter, persistence, duplicate detection, and actual metadata-filtered search are not yet implemented.
+
 ### RAG evaluation foundation
 
 - Retrieval evaluation dataset models and JSONL loading.
@@ -53,9 +62,9 @@ Complete the RAG embedding-to-retrieval path, beginning with a clear vector-stor
 
 ## In progress / not yet complete
 
-- Vector-store contract and ChromaDB-backed implementation.
-- Persistent indexing and index update behavior.
-- Semantic retrieval and metadata filtering.
+- Finalize the vector-store protocol and implement a ChromaDB-backed adapter.
+- Persistent indexing, duplicate detection, and index update behavior.
+- Semantic retrieval and actual metadata-filtered search.
 - Retrieval metrics and a repeatable end-to-end evaluation runner.
 - Document lifecycle management and safe document-version replacement.
 - Integration of document retrieval into the LangGraph conversation workflow.
@@ -63,8 +72,8 @@ Complete the RAG embedding-to-retrieval path, beginning with a clear vector-stor
 
 ## Planned sequence
 
-1. Define the requirements and minimal contract for the vector-store boundary.
-2. Implement and test local vector indexing.
+1. Finalize the minimal vector-store protocol using the retrieval contracts.
+2. Implement and test local vector indexing, including duplicate handling.
 3. Implement semantic retrieval and metadata filtering.
 4. Build retrieval metrics and a repeatable evaluation runner.
 5. Evaluate chunking and retrieval choices using the RAG evaluation dataset.
