@@ -173,7 +173,7 @@ The embedding service needs to validate provider outputs against the dimensional
 
 **Decision**
 
-When output-dimension validation is implemented, inject the expected dimension count into `EmbeddingService` as a scalar constructor argument (for example, `expected_dimensions`) rather than injecting the complete `EmbeddingSettings` object.
+Inject the expected dimension count into `EmbeddingService` as a scalar constructor argument (`expected_dimensions`) rather than injecting the complete `EmbeddingSettings` object. The service validates every generated vector against this expected dimension count.
 
 **Alternatives**
 
@@ -185,7 +185,33 @@ When output-dimension validation is implemented, inject the expected dimension c
 - The composition/factory layer maps `EmbeddingSettings.dimensions` to the service constructor.
 - `EmbeddingService` remains independent of the configuration package.
 - Unit tests can inject a small expected dimension value without loading environment configuration.
-- Output-dimension validation remains follow-up implementation work; this decision does not imply that validation is already implemented.
+- The service validates document output count, vector dimensions, and finite numeric values, as well as query-vector dimensions and values.
+
+## ADR-010 — Separate embedding generation from chunk-indexing coordination
+
+**Date:** 2026-12-06
+
+**Status:** Accepted
+
+**Context**
+
+Embedding generation and preparing document chunks for indexing are related but distinct responsibilities. The embedding provider should not need to know about ingestion-layer chunk models or how vectors are paired with source chunks.
+
+**Decision**
+
+Keep `EmbeddingService` responsible for generating and validating embedding vectors. Keep `EmbeddingIndexingService` responsible for extracting text from `DocumentChunk` objects, calling the embedding service in a batch, and pairing each chunk with its corresponding vector as an `EmbeddedChunk`.
+
+**Alternatives**
+
+- Move chunk extraction and pairing into `EmbeddingService`, which would couple a general embedding boundary to ingestion models and indexing workflow details.
+- Combine both responsibilities in a single service, which would make provider integration and chunk-indexing coordination harder to change and test independently.
+
+**Consequences**
+
+- `EmbeddingService` remains reusable for both document and query embeddings.
+- `EmbeddingIndexingService` depends on the embedding service contract, not on a specific provider implementation.
+- Chunk/vector count mismatches fail rather than silently misaligning source chunks and vectors.
+- Persistent storage remains a separate responsibility to be designed at the vector-store boundary.
 
 ## Decision record template
 
