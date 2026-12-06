@@ -144,11 +144,13 @@ Synthetic or unverified documents are test material, not authoritative industria
 
 The repository contains:
 
-- Embedding-specific settings in `config/embeddings.py`.
+- Embedding-specific settings in `config/embeddings.py`, including model name and output dimensions.
 - An embedding-model factory using shared provider connection settings.
-- `EmbeddingService`, which exposes document and query embedding operations through the LangChain `Embeddings` interface.
+- `EmbeddingService`, which generates document and query embeddings through an injected LangChain `Embeddings` implementation and validates output count, dimensions, and finite numeric values.
+- `EmbeddedChunk`, a validated model pairing a `DocumentChunk` with its embedding vector.
+- `EmbeddingIndexingService`, which extracts chunk content, requests embeddings in a batch, and associates each returned vector with its original chunk while enforcing equal input/output counts.
 
-These components provide the embedding boundary. They are not yet connected to processed chunks, a persistent vector index, or an end-to-end retrieval pipeline. Output validation for embedding count, dimensions, and finite numeric values is also pending.
+The embedding-generation and chunk-pairing stages are implemented and tested. Persistent vector storage, indexing into a vector store, and end-to-end semantic retrieval are not yet integrated.
 
 ### Retrieval evaluation foundation
 
