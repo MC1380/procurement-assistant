@@ -299,3 +299,12 @@ Keep Qdrant as a possible future alternative. Reassess the choice when productio
 - The `VectorStore` Protocol reduces coupling, but does not guarantee a zero-change migration. A future adapter must preserve the contract's behavior, and shared contract tests should be used to verify compatibility.
 - Retrieval scores may have backend-specific semantics; consumers must not assume a universal score range or interpretation.
 - Production suitability must be evaluated separately rather than inferred from successful local execution.
+
+**Security considerations**
+
+- The latest release found during the decision review is ChromaDB 1.5.9. Public advisories list this release as affected by issues in Chroma's HTTP server endpoints and authorization components; the reviewed advisories do not list a patched release at the time of this decision.
+- The initial implementation must use the embedded `PersistentClient` only. Do not start or expose a Chroma HTTP server as part of this phase.
+- Do not enable or pass `trust_remote_code` or configure untrusted remote embedding/model repositories.
+- This deployment choice reduces exposure to the reported server-endpoint attack paths; it is not a claim that the dependency is vulnerability-free.
+- Before any server deployment, re-check the advisories and require a patched release or a documented security review and mitigation plan.
+
