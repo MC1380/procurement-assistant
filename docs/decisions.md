@@ -258,3 +258,44 @@ The intended add behavior is to add non-duplicate chunks and report duplicate ch
 - Filter validation is centralized and testable.
 - These models do not themselves implement a vector-store protocol, persistence, duplicate detection, or metadata-filtered search. Those behaviors remain part of the upcoming adapter and service implementation.
 
+
+
+## ADR-012 — Use ChromaDB for the initial vector-store adapter
+
+**Date:** 2026-12-07
+
+**Status:** Accepted
+
+**Context**
+
+The RAG implementation needs a vector store that supports semantic search, persistence, and metadata filtering. The immediate project milestone is a reliable local demo. At this stage, simple local development and operation are more valuable than optimizing for production-scale deployment before workload and operational requirements are known.
+
+The application has already defined a provider-independent `VectorStore` Protocol. This creates an application-facing contract for adding embedded chunks, searching with optional metadata filters, and deleting chunks.
+
+**Decision**
+
+Use ChromaDB as the first concrete vector-store implementation behind the `VectorStore` Protocol. Start with a local persistent configuration suitable for development and the demo. Implement only this adapter initially; do not add a second vector-store backend without a concrete requirement.
+
+Keep Qdrant as a possible future alternative. Reassess the choice when production deployment, scale, concurrency, availability, or operational requirements become concrete.
+
+**Alternatives**
+
+- **Qdrant:** A capable alternative with local and server deployment modes. It remains a candidate if future deployment or operational needs justify it.
+- **FAISS:** A vector similarity-search library, but not a complete vector database for this application's needs. Metadata management and parts of the persistence and storage lifecycle would require additional application code.
+- **Implement multiple adapters now:** Rejected because maintaining and testing multiple backends before there is a real use case would add complexity without improving the current demo.
+
+**Rationale**
+
+- ChromaDB provides a straightforward path for local development and persistent vector storage.
+- Its vector-search and metadata-filtering capabilities align with the initial RAG requirements.
+- Implementing one adapter keeps the current scope focused and avoids premature infrastructure work.
+- The Protocol keeps application services dependent on an application-owned abstraction rather than ChromaDB-specific APIs.
+
+**Consequences**
+
+- ChromaDB-specific code must remain inside its adapter and composition/configuration boundary.
+- The adapter must translate the application's `MetadataFilter` and retrieval contracts into ChromaDB operations.
+- The adapter must preserve the agreed application semantics for duplicate handling, deletion, and partial outcomes on infrastructure failure.
+- The `VectorStore` Protocol reduces coupling, but does not guarantee a zero-change migration. A future adapter must preserve the contract's behavior, and shared contract tests should be used to verify compatibility.
+- Retrieval scores may have backend-specific semantics; consumers must not assume a universal score range or interpretation.
+- Production suitability must be evaluated separately rather than inferred from successful local execution.
