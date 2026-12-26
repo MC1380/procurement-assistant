@@ -233,7 +233,7 @@ For future decisions, record:
 
 **Context**
 
-The vector-store boundary needs stable, validated data contracts that can be shared by different adapters and application services. Retrieval results should be owned by the retrieval layer, and search filters should express only the metadata criteria the application intends to support. Adding chunks also needs to report duplicate IDs as item-level outcomes rather than hiding them in an unstructured message.
+The vector-store boundary needs stable, validated data contracts shared by different adapters and application services. Retrieval results should be owned by the retrieval layer, and search filters should express only supported metadata criteria. Adding chunks also needs to report distinct duplicate outcomes in a structured way.
 
 **Decision**
 
@@ -241,23 +241,20 @@ Define the following Pydantic models in `rag/retrieval/models.py`:
 
 - `RetrievedChunk` represents a returned chunk and reuses ingestion-layer `DocumentMetadata`.
 - `MetadataFilter` contains optional `category_key`, `sku`, and `product_model` criteria. Non-null values are stripped and must contain at least one non-whitespace character. Unknown fields are rejected.
-- `AddResult` contains `added_chunk_ids` and `duplicate_chunk_ids`, each defaulting to an independent empty list.
-
-The intended add behavior is to add non-duplicate chunks and report duplicate chunk IDs in `AddResult`. Duplicate outcomes are distinct from infrastructure failures; backend failures should be surfaced as errors. Transaction and partial-write behavior must be specified by the concrete backend rather than implied by this result model.
+- `AddResult` contains `added_chunk_ids`, `batch_duplicate_chunk_ids`, and `existing_chunk_ids`, each defaulting to an independent empty list.
 
 **Alternatives**
 
 - Return a free-form status/message string, which is harder for callers to inspect and branch on reliably.
-- Silently overwrite or ignore duplicate IDs, which hides an important indexing outcome from the caller.
+- Combine all duplicate cases into one list, which loses the distinction between repeated IDs in the submitted batch and records already stored.
 - Place search filters in ingestion metadata, which would conflate source-document description with caller-supplied search criteria.
 
 **Consequences**
 
 - Retrieval contracts are defined independently of a specific vector-store implementation.
-- Callers can inspect successful and duplicate IDs programmatically.
+- Callers can distinguish newly added chunks, duplicate IDs within the current batch, and IDs already present in storage.
 - Filter validation is centralized and testable.
-- These models do not themselves implement a vector-store protocol, persistence, duplicate detection, or metadata-filtered search. Those behaviors remain part of the upcoming adapter and service implementation.
-
+- These models define data contracts only; backend behavior and infrastructure failures remain the responsibility of the concrete adapter.
 
 
 ## ADR-012 — Use ChromaDB for the initial vector-store adapter
@@ -307,4 +304,39 @@ Keep Qdrant as a possible future alternative. Reassess the choice when productio
 - Do not enable or pass `trust_remote_code` or configure untrusted remote embedding/model repositories.
 - This deployment choice reduces exposure to the reported server-endpoint attack paths; it is not a claim that the dependency is vulnerability-free.
 - Before any server deployment, re-check the advisories and require a patched release or a documented security review and mitigation plan.
+
+## ADR-013 — Implement the ChromaDB adapter behind the VectorStore protocol
+
+**Date:** 2026-12-26
+
+**Status:** Accepted
+
+**Context**
+
+The project has a provider-independent `VectorStore` Protocol and retrieval data contracts. The RAG subsystem needs a concrete adapter to persist embedded chunks, retrieve semantically relevant chunks with metadata filters, and delete indexed chunks. The immediate scope is a locally testable adapter; application startup/composition and persistent deployment wiring are separate concerns.
+
+**Decision**
+
+Implement `ChromaVectorStore` in `rag/vectorstore/chroma.py` as an implementation of the application-owned `VectorStore` Protocol. Inject a prepared `chromadb.Collection` into its constructor rather than creating a Chroma client inside the adapter.
+
+The adapter provides:
+
+- Batch addition that keeps the first occurrence of each ID in the submitted batch, reports repeated batch IDs separately, checks which IDs already exist, and does not overwrite existing records.
+- Semantic search that translates `MetadataFilter` to Chroma metadata filters with AND semantics and maps returned documents, metadata, distances, and ordering into validated `RetrievedChunk` models.
+- Deletion by chunk ID; deleting a missing ID is a no-op.
+
+**Alternatives**
+
+- Construct the Chroma client and collection inside the adapter, which would hide infrastructure construction and make dependency injection and isolated tests harder.
+- Couple application services directly to ChromaDB APIs, which would leak backend-specific types and operations across the vector-store boundary.
+- Add multiple vector-store implementations now, which would increase maintenance and test scope without a current requirement.
+
+**Consequences**
+
+- The adapter depends on ChromaDB, while application-facing consumers should depend on the `VectorStore` Protocol.
+- The outer composition/configuration layer is responsible for creating the client and selecting the collection. The current adapter tests use ChromaDB's ephemeral client; persistent-client application wiring remains future work.
+- Unit tests use an autospecced collection mock, while integration tests exercise actual ChromaDB collection behavior.
+- Chroma distance values are exposed through the generic `score` field without normalization. Their semantics are backend-specific.
+- The adapter's add operation performs an existence lookup before insertion. Concurrent writers may still race between lookup and add; stronger atomic upsert or conflict handling must be designed if concurrent indexing becomes a requirement.
+- Successful adapter tests do not establish production readiness, document lifecycle safety, or end-to-end RAG integration.
 
