@@ -46,16 +46,19 @@ Implemented:
 - Structure-aware chunking with Markdown headings and token-based splitting.
 - Preservation of document metadata and section information in chunks.
 - Embedding-model configuration and a factory that reuses shared provider connection settings.
-- A LangChain-based `EmbeddingService` exposing document and query embedding operations.
+- A LangChain-based `EmbeddingService` exposing document and query embedding operations, with output validation.
+- `EmbeddingIndexingService` for batch embedding generation and preserving chunk/vector correspondence.
+- Provider-independent `VectorStore` Protocol and validated retrieval contracts.
+- ChromaDB adapter implementing batch add, duplicate reporting, semantic search, metadata filtering, and idempotent deletion.
+- Unit tests with autospecced collection mocks and integration tests using ChromaDB's ephemeral client.
 - Retrieval evaluation dataset models and JSONL loading.
 - Deterministic evidence normalization.
 - Ground-truth resolution from expected evidence to the actual document chunks, with automated tests for matching, overlap, multiple evidence items, document boundaries, and missing evidence.
 
 Not implemented yet:
 
-- End-to-end embedding generation over ingested chunks.
-- Embedding output validation and integration with chunk indexing.
-- ChromaDB vector storage and semantic retrieval.
+- Application composition/bootstrap that creates the configured persistent ChromaDB client and injects its collection into the adapter.
+- End-to-end orchestration from document ingestion through embedding, indexing, and retrieval.
 - Retrieval metrics and an end-to-end retrieval evaluation runner.
 - Document lifecycle registry and safe document-version replacement.
 
@@ -70,7 +73,7 @@ Not implemented yet:
 | Business data persistence | SQLite, SQLAlchemy |
 | Document processing | LangChain Text Splitters, tiktoken, PyYAML |
 | Automated testing | pytest |
-| Planned vector database | ChromaDB |
+| Vector database adapter | ChromaDB (implemented; persistent-client wiring pending) |
 | Planned external tool integration | MCP |
 | Planned backend | FastAPI |
 | Planned demo UI | Gradio |
@@ -121,10 +124,11 @@ LLM-backed workflows may require provider credentials and application configurat
 
 ## Development Roadmap
 
-1. Complete and stabilize the RAG ingestion and retrieval-evaluation foundation.
-2. Implement end-to-end embedding generation, vector indexing, and ChromaDB-backed retrieval.
-3. Add retrieval metrics and a repeatable evaluation runner.
-4. Connect RAG retrieval to the LangGraph conversation and procurement workflows.
+1. Complete the RAG ingestion and retrieval-evaluation foundation.
+2. Wire the ChromaDB adapter to the configured persistent client through an application composition boundary.
+3. Build the end-to-end indexing and retrieval workflow, including embedding generation and metadata-aware search.
+4. Add retrieval metrics and a repeatable evaluation runner.
+5. Connect RAG retrieval to the LangGraph conversation and procurement workflows.
 5. Add MCP integrations for simulated external procurement tools.
 6. Expose application capabilities through FastAPI.
 7. Build an interactive Gradio demo.
@@ -142,4 +146,4 @@ Implementation status may evolve as the project progresses. The architecture doc
 
 ## Project Status
 
-ProcureFlow AI is under active development. The current focus is building a testable embedding-to-retrieval path before introducing vector storage and connecting it to the agent workflow.
+ProcureFlow AI is under active development. The embedding service, chunk-indexing coordination, vector-store protocol, and ChromaDB adapter (add/search/delete) are implemented and tested. The next focus is persistent-client composition, end-to-end indexing/retrieval orchestration, and retrieval evaluation before connecting RAG to the agent workflow.
