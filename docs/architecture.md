@@ -21,13 +21,14 @@ The application is a simulation. It does not create real purchase orders, paymen
 
 ### Planned or not yet integrated
 
-- **ChromaDB or another vector store:** Persistent vector indexing and semantic retrieval.
+- **ChromaDB persistent-client composition:** The ChromaDB adapter is implemented, but application startup/composition does not yet create the configured `PersistentClient` and inject its collection.
+- **End-to-end RAG orchestration:** Connecting ingestion, embedding/indexing, and retrieval into one application workflow.
 - **MCP:** Standardized external tool integration.
 - **FastAPI:** HTTP API layer.
 - **Gradio:** Interactive demo.
 - **Docker and deployment tooling:** Reproducible packaging and deployment.
 
-A library or configuration component being present does not mean the corresponding end-to-end capability is complete. In particular, embedding configuration and an embedding service exist, but vector indexing and semantic retrieval are not yet integrated.
+A library or adapter being present does not mean the corresponding end-to-end capability is complete. Embedding generation, chunk/vector pairing, and the ChromaDB adapter operations are implemented, but persistent-client composition and end-to-end application orchestration are not yet integrated.
 
 ## 3. Codebase Boundaries
 
@@ -159,23 +160,37 @@ The `rag/retrieval/models.py` module currently defines:
 
 - `RetrievedChunk`: A retrieval result containing chunk identity, text, ingestion metadata, section, chunk index, optional score, and rank. It reuses `DocumentMetadata` rather than duplicating source metadata.
 - `MetadataFilter`: Optional search criteria for `category_key`, `sku`, and `product_model`. Supplied values are stripped and must not be empty.
-- `AddResult`: Reports the IDs successfully added and the IDs identified as duplicates.
+- `AddResult`: Separately reports IDs added, duplicate IDs within the submitted batch, and IDs that already existed in the collection.
 
-These Pydantic models establish data contracts for the upcoming vector-store boundary. They do not implement a vector-store interface, persistence, duplicate detection, or filtering behavior by themselves. Backend error and transaction semantics must be defined with the chosen adapter rather than inferred from `AddResult`.
+The provider-independent `VectorStore` Protocol is defined in `rag/vectorstore/protocol.py`. It specifies `add`, `search`, and `delete` operations. The ChromaDB adapter implements this contract:
+
+- `add` keeps the first occurrence of a chunk ID in a batch, reports repeated batch IDs separately from IDs already stored, and does not overwrite existing records.
+- `search` requests documents, metadata, and distances; translates the application's optional metadata filters to ChromaDB filters using AND semantics; and maps results into validated `RetrievedChunk` objects.
+- `delete` delegates deletion by ID to the collection; deleting a missing ID is a no-op.
+- The adapter receives a prepared `chromadb.Collection` through constructor injection. Client creation and persistent collection wiring remain the responsibility of an outer composition layer.
+- Chroma distances are exposed through the generic `score` field. Their meaning and scale are backend-specific and must not be interpreted as a normalized relevance score.
+
+Unit tests use an autospecced collection mock; integration tests exercise real ChromaDB behavior with an ephemeral client. These tests verify the adapter, not persistent deployment or the full application RAG pipeline.
 
 ### Retrieval evaluation foundation
 
 The RAG evaluation package currently includes dataset models and loading, evidence normalization, and ground-truth evidence resolution utilities. A complete retrieval runner and retrieval-quality metrics remain future work.
 
-### Planned RAG flow
+### Current and planned RAG flow
 
-The intended next stages are:
+Implemented:
 
-1. Finalize the minimum vector-store abstraction using the retrieval contracts.
-2. Implement and test a local vector-store adapter and indexing workflow, including duplicate handling.
-3. Implement semantic retrieval and actual metadata filtering.
-4. Evaluate retrieval quality with repeatable datasets and metrics.
-5. Connect document retrieval to the conversation graph.
+1. Document ingestion, metadata validation, and chunking.
+2. Embedding generation and chunk/vector pairing.
+3. Provider-independent vector-store Protocol.
+4. ChromaDB adapter operations for add, semantic search, metadata filtering, and delete, with unit and ephemeral-client integration tests.
+
+Remaining stages:
+
+1. Add application composition that creates the configured persistent ChromaDB client and injects the selected collection.
+2. Orchestrate ingestion, embedding, indexing, and retrieval end to end.
+3. Evaluate retrieval quality with repeatable datasets and metrics.
+4. Connect document retrieval to the conversation graph.
 
 Structured facts such as inventory quantities must continue to come from relational database queries. RAG is for document-based knowledge. Product-specific claims require product-specific evidence.
 
