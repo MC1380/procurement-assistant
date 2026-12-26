@@ -152,7 +152,7 @@ The repository contains:
 - `EmbeddedChunk`, a validated model pairing a `DocumentChunk` with its embedding vector.
 - `EmbeddingIndexingService`, which extracts chunk content, requests embeddings in a batch, and associates each returned vector with its original chunk while enforcing equal input/output counts.
 
-The embedding-generation and chunk-pairing stages are implemented and tested. Persistent vector storage, indexing into a vector store, and end-to-end semantic retrieval are not yet integrated.
+The embedding-generation and chunk-pairing stages are implemented and tested. The ChromaDB adapter implements vector-store add, search, metadata filtering, and delete operations. Persistent-client composition and end-to-end application orchestration are not yet integrated.
 
 ### Retrieval contracts
 
