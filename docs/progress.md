@@ -4,7 +4,7 @@
 
 ## Current focus
 
-Complete the RAG embedding-to-retrieval path, beginning with a clear vector-store boundary and then implementing indexing and semantic retrieval.
+Complete the RAG application path by wiring the ChromaDB adapter to a configured persistent client, then orchestrate indexing/retrieval end to end and add retrieval evaluation.
 
 ## Implemented
 
@@ -48,10 +48,14 @@ Complete the RAG embedding-to-retrieval path, beginning with a clear vector-stor
 
 - `RetrievedChunk` is owned by the retrieval package and reuses ingestion-layer `DocumentMetadata`.
 - `MetadataFilter` defines optional filters for `category_key`, `sku`, and `product_model`; non-empty values are trimmed and validated.
-- `AddResult` reports the chunk IDs added successfully and the IDs skipped as duplicates.
+- `AddResult` reports added IDs, duplicate IDs within the input batch, and IDs already present in the vector store separately.
 - Unit tests cover the retrieval models, including validation, optional fields, and independent default result lists.
 
-**Scope note:** These are data contracts only. A vector-store protocol/adapter, persistence, duplicate detection, and actual metadata-filtered search are not yet implemented.
+- Provider-independent `VectorStore` Protocol with `add`, `search`, and `delete` operations.
+- ChromaDB adapter implementing add, duplicate detection/reporting, semantic search, metadata filtering, and delete.
+- Unit tests using an autospecced Chroma collection mock and integration tests against an ephemeral ChromaDB client.
+
+**Scope note:** The adapter receives a prepared collection through dependency injection. Persistent-client creation/composition and end-to-end application orchestration are not yet implemented.
 
 ### RAG evaluation foundation
 
@@ -62,9 +66,10 @@ Complete the RAG embedding-to-retrieval path, beginning with a clear vector-stor
 
 ## In progress / not yet complete
 
-- Finalize the vector-store protocol and implement a ChromaDB-backed adapter.
-- Persistent indexing, duplicate detection, and index update behavior.
-- Semantic retrieval and actual metadata-filtered search.
+- Create and inject the configured persistent ChromaDB client/collection in the application composition layer.
+- Orchestrate document ingestion, embedding generation, vector indexing, and retrieval end to end.
+- Define safe document update/version replacement and index lifecycle behavior.
+- Add retrieval metrics and a repeatable end-to-end evaluation runner.
 - Retrieval metrics and a repeatable end-to-end evaluation runner.
 - Document lifecycle management and safe document-version replacement.
 - Integration of document retrieval into the LangGraph conversation workflow.
@@ -72,9 +77,9 @@ Complete the RAG embedding-to-retrieval path, beginning with a clear vector-stor
 
 ## Planned sequence
 
-1. Finalize the minimal vector-store protocol using the retrieval contracts.
-2. Implement and test local vector indexing, including duplicate handling.
-3. Implement semantic retrieval and metadata filtering.
+1. Wire the ChromaDB adapter to a configured persistent client through an application composition boundary.
+2. Build the end-to-end indexing and retrieval workflow using the existing embedding and vector-store components.
+3. Define safe document update/version replacement and index lifecycle behavior.
 4. Build retrieval metrics and a repeatable evaluation runner.
 5. Evaluate chunking and retrieval choices using the RAG evaluation dataset.
 6. Connect database-backed inventory questions and document-grounded questions through explicit conversation routing.
