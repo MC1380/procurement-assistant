@@ -35,4 +35,5 @@ class AddResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     added_chunk_ids: list[str] = Field(default_factory=list)
-    duplicate_chunk_ids: list[str] = Field(default_factory=list)
+    batch_duplicate_chunk_ids: list[str] = Field(default_factory=list)
+    existing_chunk_ids: list[str] = Field(default_factory=list)

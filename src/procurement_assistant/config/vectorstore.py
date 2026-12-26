@@ -15,7 +15,7 @@ class VectorStoreSettings(BaseSettings):
     )
 
 
-    collection_name: str = "procurement_knowledge"
+    collection_name: str = "procurement-knowledge"
     persist_directory: Path = PROJECT_ROOT / "data" / "chromadb"
     distance_metric: Literal["l2", "cosine", "ip"] = "l2"
 
