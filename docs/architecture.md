@@ -11,6 +11,7 @@ The application is a simulation. It does not create real purchase orders, paymen
 ### Implemented in the repository
 
 - **Python:** Application implementation.
+- **ChromaDB:** Vector-store adapter and persistent-client composition with managed client lifecycle.
 - **LangGraph:** Procurement and conversation workflow orchestration.
 - **LangChain / langchain-openai:** Chat-model and embedding-model integration.
 - **Pydantic / pydantic-settings:** Domain data validation and environment-based configuration.
@@ -21,7 +22,6 @@ The application is a simulation. It does not create real purchase orders, paymen
 
 ### Planned or not yet integrated
 
-- **ChromaDB persistent-client composition:** Implemented. The application composition layer creates a persistent ChromaDB client using `VectorStoreSettings`, delegates collection creation to the vector-store factory, and exposes the resulting `VectorStore` through a context manager that manages client lifecycle.
 - **End-to-end RAG orchestration:** Connecting ingestion, embedding/indexing, and retrieval into one application workflow.
 - **MCP:** Standardized external tool integration.
 - **FastAPI:** HTTP API layer.
@@ -199,10 +199,9 @@ Implemented:
 
 Remaining stages:
 
-1. Application composition for the configured persistent ChromaDB client and collection.
-2. Orchestrate ingestion, embedding, indexing, and retrieval end to end.
-3. Evaluate retrieval quality with repeatable datasets and metrics.
-4. Connect document retrieval to the conversation graph.
+1. Orchestrate ingestion, embedding, indexing, and retrieval end to end.
+2. Evaluate retrieval quality with repeatable datasets and metrics.
+3. Connect document retrieval to the conversation graph.
 
 Structured facts such as inventory quantities must continue to come from relational database queries. RAG is for document-based knowledge. Product-specific claims require product-specific evidence.
 

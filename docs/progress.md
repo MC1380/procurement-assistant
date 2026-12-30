@@ -79,7 +79,6 @@ Complete the end-to-end RAG application path by orchestrating document ingestion
 - Orchestrate document ingestion, embedding generation, vector indexing, and retrieval end to end.
 - Define safe document update/version replacement and index lifecycle behavior.
 - Add retrieval metrics and a repeatable end-to-end evaluation runner.
-- Define safe document update/version replacement and index lifecycle behavior.
 - Integration of document retrieval into the LangGraph conversation workflow.
 - Full end-to-end verification of conversation-to-procurement handoff.
 
