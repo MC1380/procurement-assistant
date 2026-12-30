@@ -340,3 +340,39 @@ The adapter provides:
 - The adapter's add operation performs an existence lookup before insertion. Concurrent writers may still race between lookup and add; stronger atomic upsert or conflict handling must be designed if concurrent indexing becomes a requirement.
 - Successful adapter tests do not establish production readiness, document lifecycle safety, or end-to-end RAG integration.
 
+## ADR-014 — Manage persistent vector-store construction in the composition layer
+
+**Date:** 2026-12-30
+
+**Status:** Accepted
+
+**Context**
+
+The ChromaDB adapter implements the application-owned `VectorStore` Protocol and receives a prepared `chromadb.Collection` through constructor injection. The application still needs a clear place to create the persistent ChromaDB client, select or create the configured collection, assemble the adapter, and manage the client's resource lifecycle.
+
+Putting client construction inside the adapter would couple adapter behavior to application configuration and resource ownership. Making application services construct the client would spread infrastructure details into consumers that should depend only on the vector-store contract.
+
+**Decision**
+
+Separate vector-store construction into two infrastructure boundaries:
+
+- `rag/vectorstore/factory.py` provides `create_chroma_vector_store(client, settings)`. It uses the supplied client and `VectorStoreSettings` to create or retrieve the configured collection, then returns a `ChromaVectorStore`. The factory does not create or close the client.
+- `composition.py` provides `open_vector_store(settings)`. It creates a ChromaDB `PersistentClient`, delegates collection and adapter construction to the factory, yields the resulting object through the `VectorStore` Protocol, and closes the client when the context exits.
+
+Application-facing consumers should receive the `VectorStore` dependency rather than construct ChromaDB clients or collections themselves.
+
+**Alternatives**
+
+- Construct the ChromaDB client inside `ChromaVectorStore`, which would mix adapter operations with infrastructure setup and lifecycle management.
+- Let each application service create its own client, which would duplicate setup and leak backend-specific concerns into service code.
+- Introduce a general-purpose dependency-injection container, which is unnecessary while the current composition has a small and explicit lifecycle boundary.
+
+**Consequences**
+
+- Client lifecycle ownership is explicit: the composition context manager owns and closes the client; consumers use the yielded vector store within the context's lifetime.
+- The factory can be tested independently with a mocked client and with ChromaDB's ephemeral client.
+- Composition tests verify dependency wiring and cleanup both after normal context exit and when vector-store construction fails.
+- Application services can remain dependent on the `VectorStore` Protocol, supporting substitution of another adapter if it preserves the contract's behavior and semantics.
+- Consumers must not retain the yielded vector store beyond the context-manager scope because its underlying client is closed on exit.
+- This decision establishes persistent vector-store construction and lifecycle management; it does not claim that end-to-end RAG ingestion, indexing, retrieval, or conversation integration is complete.
+

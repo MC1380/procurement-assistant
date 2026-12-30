@@ -4,7 +4,7 @@
 
 ## Current focus
 
-Complete the RAG application path by wiring the ChromaDB adapter to a configured persistent client, then orchestrate indexing/retrieval end to end and add retrieval evaluation.
+Complete the end-to-end RAG application path by orchestrating document ingestion, embedding generation, vector indexing, and retrieval, then add repeatable retrieval evaluation.
 
 ## Implemented
 
@@ -55,7 +55,17 @@ Complete the RAG application path by wiring the ChromaDB adapter to a configured
 - ChromaDB adapter implementing add, duplicate detection/reporting, semantic search, metadata filtering, and delete.
 - Unit tests using an autospecced Chroma collection mock and integration tests against an ephemeral ChromaDB client.
 
-**Scope note:** The adapter receives a prepared collection through dependency injection. Persistent-client creation/composition and end-to-end application orchestration are not yet implemented.
+**Scope note:** The adapter receives a prepared collection through dependency injection. Persistent-client creation and lifecycle management are implemented in the application composition layer; end-to-end RAG orchestration is still incomplete.
+
+### Persistent vector-store composition
+
+- `create_chroma_vector_store` creates or retrieves the configured ChromaDB collection using an existing client and `VectorStoreSettings`.
+- `open_vector_store` creates the configured persistent ChromaDB client, builds the adapter through the factory, and exposes it as the `VectorStore` Protocol.
+- The composition context manager closes the client when the context exits, including when vector-store construction fails.
+- Factory tests cover collection/adapter construction with a mock and real ChromaDB behavior with an ephemeral client.
+- Composition tests cover dependency wiring and client cleanup on normal exit and construction failure.
+
+**Scope note:** This completes persistent vector-store construction and lifecycle management only. It does not yet provide end-to-end ingestion, indexing, retrieval orchestration, or conversation integration.
 
 ### RAG evaluation foundation
 
@@ -66,27 +76,24 @@ Complete the RAG application path by wiring the ChromaDB adapter to a configured
 
 ## In progress / not yet complete
 
-- Create and inject the configured persistent ChromaDB client/collection in the application composition layer.
 - Orchestrate document ingestion, embedding generation, vector indexing, and retrieval end to end.
 - Define safe document update/version replacement and index lifecycle behavior.
 - Add retrieval metrics and a repeatable end-to-end evaluation runner.
-- Retrieval metrics and a repeatable end-to-end evaluation runner.
-- Document lifecycle management and safe document-version replacement.
+- Define safe document update/version replacement and index lifecycle behavior.
 - Integration of document retrieval into the LangGraph conversation workflow.
 - Full end-to-end verification of conversation-to-procurement handoff.
 
 ## Planned sequence
 
-1. Wire the ChromaDB adapter to a configured persistent client through an application composition boundary.
-2. Build the end-to-end indexing and retrieval workflow using the existing embedding and vector-store components.
-3. Define safe document update/version replacement and index lifecycle behavior.
-4. Build retrieval metrics and a repeatable evaluation runner.
-5. Evaluate chunking and retrieval choices using the RAG evaluation dataset.
-6. Connect database-backed inventory questions and document-grounded questions through explicit conversation routing.
-7. Implement simulated procurement MCP server(s) and integrate an MCP client.
-8. Expose application capabilities through FastAPI.
-9. Build a Gradio demo.
-10. Expand integration tests, observability, packaging, and deployment readiness.
+1. Build the end-to-end indexing and retrieval workflow using the existing embedding, vector-store, and composition components.
+2. Define safe document update/version replacement and index lifecycle behavior.
+3. Build retrieval metrics and a repeatable evaluation runner.
+4. Evaluate chunking and retrieval choices using the RAG evaluation dataset.
+5. Connect database-backed inventory questions and document-grounded questions through explicit conversation routing.
+6. Implement simulated procurement MCP server(s) and integrate an MCP client.
+7. Expose application capabilities through FastAPI.
+8. Build a Gradio demo.
+9. Expand integration tests, observability, packaging, and deployment readiness.
 
 Revisit this order only when a dependency or concrete requirement justifies it.
 

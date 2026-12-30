@@ -21,14 +21,14 @@ The application is a simulation. It does not create real purchase orders, paymen
 
 ### Planned or not yet integrated
 
-- **ChromaDB persistent-client composition:** The ChromaDB adapter is implemented, but application startup/composition does not yet create the configured `PersistentClient` and inject its collection.
+- **ChromaDB persistent-client composition:** Implemented. The application composition layer creates a persistent ChromaDB client using `VectorStoreSettings`, delegates collection creation to the vector-store factory, and exposes the resulting `VectorStore` through a context manager that manages client lifecycle.
 - **End-to-end RAG orchestration:** Connecting ingestion, embedding/indexing, and retrieval into one application workflow.
 - **MCP:** Standardized external tool integration.
 - **FastAPI:** HTTP API layer.
 - **Gradio:** Interactive demo.
 - **Docker and deployment tooling:** Reproducible packaging and deployment.
 
-A library or adapter being present does not mean the corresponding end-to-end capability is complete. Embedding generation, chunk/vector pairing, and the ChromaDB adapter operations are implemented, but persistent-client composition and end-to-end application orchestration are not yet integrated.
+A library or adapter being present does not mean the corresponding end-to-end capability is complete. Embedding generation, chunk/vector pairing, ChromaDB adapter operations, and persistent-client composition are implemented. End-to-end application orchestration is not yet integrated.
 
 ## 3. Codebase Boundaries
 
@@ -167,10 +167,21 @@ The provider-independent `VectorStore` Protocol is defined in `rag/vectorstore/p
 - `add` keeps the first occurrence of a chunk ID in a batch, reports repeated batch IDs separately from IDs already stored, and does not overwrite existing records.
 - `search` requests documents, metadata, and distances; translates the application's optional metadata filters to ChromaDB filters using AND semantics; and maps results into validated `RetrievedChunk` objects.
 - `delete` delegates deletion by ID to the collection; deleting a missing ID is a no-op.
-- The adapter receives a prepared `chromadb.Collection` through constructor injection. Client creation and persistent collection wiring remain the responsibility of an outer composition layer.
+- The adapter receives a prepared `chromadb.Collection` through constructor injection. Client creation and persistent collection wiring are handled by the outer composition layer.
 - Chroma distances are exposed through the generic `score` field. Their meaning and scale are backend-specific and must not be interpreted as a normalized relevance score.
 
 Unit tests use an autospecced collection mock; integration tests exercise real ChromaDB behavior with an ephemeral client. These tests verify the adapter, not persistent deployment or the full application RAG pipeline.
+
+### Vector-store construction and lifecycle
+
+The vector-store infrastructure is assembled outside the adapter and application services:
+
+- `rag/vectorstore/factory.py` provides `create_chroma_vector_store`, which receives an existing ChromaDB client and `VectorStoreSettings`, creates or retrieves the configured collection, and returns a `ChromaVectorStore`.
+- `composition.py` provides `open_vector_store`, which creates a `PersistentClient`, delegates adapter construction to the factory, and manages the client's lifecycle through a context manager.
+- The factory does not own the client's lifecycle. The composition layer closes the client when the context exits, including when adapter construction or context execution raises an exception.
+- Application-facing consumers should depend on the `VectorStore` Protocol rather than ChromaDB-specific implementations.
+
+The current composition provides persistent vector-store construction. It does not yet orchestrate the complete RAG ingestion and retrieval workflow.
 
 ### Retrieval evaluation foundation
 
@@ -184,10 +195,11 @@ Implemented:
 2. Embedding generation and chunk/vector pairing.
 3. Provider-independent vector-store Protocol.
 4. ChromaDB adapter operations for add, semantic search, metadata filtering, and delete, with unit and ephemeral-client integration tests.
+5. Persistent ChromaDB client and collection composition with managed client lifecycle.
 
 Remaining stages:
 
-1. Add application composition that creates the configured persistent ChromaDB client and injects the selected collection.
+1. Application composition for the configured persistent ChromaDB client and collection.
 2. Orchestrate ingestion, embedding, indexing, and retrieval end to end.
 3. Evaluate retrieval quality with repeatable datasets and metrics.
 4. Connect document retrieval to the conversation graph.
